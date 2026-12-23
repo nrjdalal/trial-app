@@ -1,0 +1,6 @@
+telemetry = false
+
+[install]
+linker = "hoisted"
+minimumReleaseAge = 86400
+minimumReleaseAgeExcludes = ["@types/bun", "bun-types"]

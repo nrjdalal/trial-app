@@ -1,0 +1,59 @@
+name: Android APK
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    env:
+      EXPO_NO_TELEMETRY: 1
+      # A name that can never resolve: the app shows "Cannot reach the server."
+      NEXT_PUBLIC_API_URL: https://api.example.invalid
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+
+      - name: Use the image's Java 17
+        run: echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+
+      - run: bun install --frozen-lockfile --ignore-scripts
+
+      - run: bun run --cwd packages/config build
+
+      - name: Write the Android project
+        working-directory: mobile/expo
+        run: CI=1 bun run app prebuild --platform android --no-install
+
+      - name: Use only the SDK parts the image has, and download none
+        working-directory: mobile/expo/android
+        run: |
+          sed -i '/expo-root-project/i ext.ndkVersion = "'"$(basename "$ANDROID_NDK_HOME")"'"' build.gradle
+          printf '\nandroid.builder.sdkDownload=false\n' >> gradle.properties
+          printf 'sdk.dir=%s\ncmake.dir=%s\n' "$ANDROID_HOME" "$ANDROID_HOME/cmake/3.31.5" > local.properties
+
+      - name: Make a throwaway debug key
+        working-directory: mobile/expo/android/app
+        run: |
+          rm debug.keystore
+          keytool -genkeypair -keystore debug.keystore -storepass android -keypass android \
+            -alias androiddebugkey -dname "CN=Throwaway" -keyalg RSA -keysize 2048 -validity 90
+
+      - name: Build the APK
+        working-directory: mobile/expo/android
+        run: ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+
+      - run: ls -l mobile/expo/android/app/build/outputs/apk/release && df -h /
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: trial-app
+          path: mobile/expo/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 3

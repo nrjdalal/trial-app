@@ -1,0 +1,38 @@
+{
+  "name": "@packages/config",
+  "version": "0.0.0",
+  "private": true,
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "exports": {
+    "./console": {
+      "types": "./dist/console.d.mts",
+      "default": "./dist/console.mjs"
+    },
+    "./features": {
+      "types": "./dist/features.d.mts",
+      "default": "./dist/features.mjs"
+    },
+    "./limits": {
+      "types": "./dist/limits.d.mts",
+      "default": "./dist/limits.mjs"
+    },
+    "./site": {
+      "types": "./dist/site.d.mts",
+      "default": "./dist/site.mjs"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "check-types": "bun check"
+  },
+  "devDependencies": {
+    "@packages/tooling": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
+  }
+}
